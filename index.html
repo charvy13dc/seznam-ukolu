@@ -47,7 +47,6 @@
     </div>
 
     <section id="parentPanel" class="hidden bg-white rounded-2xl shadow-sm border-2 border-indigo-100 p-4 space-y-3.5 transition-colors">
-      <!-- Hlavní přepínač režimu zadávání PŘED přidáním úkolů -->
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Komu zadáváš úkoly?</span>
@@ -77,7 +76,7 @@
         <input
           type="text"
           id="taskTitle"
-          placeholder="Co je potřeba udělat? (pro všechny)"
+          placeholder="Co je potřeba udělat? (vidí i děti)"
           required
           class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm"
         />
@@ -322,13 +321,36 @@
       return currentTasks.filter(function(t) { return t.visibility !== "parents"; });
     }
 
-    function isOverdue(deadline) {
-      if (!deadline) return false;
+    function getTimeInfo(deadline) {
+      if (!deadline) return null;
       const now = new Date();
       const parts = deadline.split(":");
       const due = new Date();
       due.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
-      return now > due;
+
+      const diffMs = due - now;
+      const diffMins = Math.round(diffMs / 60000);
+
+      if (diffMins < 0) {
+        const overMins = Math.abs(diffMins);
+        const h = Math.floor(overMins / 60);
+        const m = overMins % 60;
+        const overText = h > 0 ? (h + " h " + m + " min") : (m + " min");
+        return { overdue: true, urgent: false, text: "po termínu o " + overText };
+      }
+
+      if (diffMins === 0) {
+        return { overdue: false, urgent: true, text: "právě teď!" };
+      }
+
+      const h = Math.floor(diffMins / 60);
+      const m = diffMins % 60;
+      const remText = h > 0 ? (h + " h " + m + " min") : (m + " min");
+      return {
+        overdue: false,
+        urgent: diffMins <= 30,
+        text: "zbývá " + remText
+      };
     }
 
     function escapeHtml(str) {
@@ -362,7 +384,8 @@
 
       listEl.innerHTML = sorted.map(function(task) {
         const isParentsOnly = task.visibility === "parents";
-        const overdue = !task.completed && isOverdue(task.deadline);
+        const timeInfo = !task.completed ? getTimeInfo(task.deadline) : null;
+        const overdue = timeInfo && timeInfo.overdue;
 
         const cardStyle = task.completed
           ? "bg-gray-50 border-gray-200 opacity-75"
@@ -382,12 +405,17 @@
         }
 
         if (task.deadline) {
-          const badgeColor = task.completed
-            ? "bg-gray-200 text-gray-500"
-            : overdue
-              ? "bg-red-100 text-red-700"
-              : "bg-indigo-50 text-indigo-700";
-          badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md ' + badgeColor + '">⏰ do ' + task.deadline + (overdue ? ' (po termínu)' : '') + '</span>');
+          if (task.completed) {
+            badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-gray-200 text-gray-500">⏰ do ' + task.deadline + '</span>');
+          } else if (timeInfo) {
+            const badgeColor = timeInfo.overdue
+              ? "bg-red-100 text-red-700 font-semibold"
+              : timeInfo.urgent
+                ? "bg-amber-100 text-amber-800 font-semibold"
+                : "bg-indigo-50 text-indigo-700";
+            const icon = timeInfo.overdue ? "⚠️" : "⏳";
+            badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md ' + badgeColor + '">' + icon + ' do ' + task.deadline + ' (' + timeInfo.text + ')</span>');
+          }
         }
 
         const parentActions = isParent
@@ -460,7 +488,7 @@
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
     }
 
-    setInterval(renderTasks, 60000);
+    setInterval(renderTasks, 30000);
   </script>
 </body>
 </html>
