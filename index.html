@@ -46,17 +46,38 @@
       <strong>Pozor:</strong> <span id="dbErrorText">Nepodařilo se připojit k databázi.</span>
     </div>
 
-    <section id="parentPanel" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="font-bold text-gray-800 text-base">➕ Přidat nový úkol</h2>
-        <span class="text-xs text-gray-400">Okamžitě se propíše</span>
+    <section id="parentPanel" class="hidden bg-white rounded-2xl shadow-sm border-2 border-indigo-100 p-4 space-y-3.5 transition-colors">
+      <!-- Hlavní přepínač režimu zadávání PŘED přidáním úkolů -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Komu zadáváš úkoly?</span>
+          <span id="modeStatusBadge" class="text-xs font-semibold text-indigo-600">Vidí všichni</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-xl">
+          <button
+            type="button"
+            id="visKidsBtn"
+            onclick="setVisibility('kids')"
+            class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center justify-center gap-1.5"
+          >
+            <span>👧👧 Pro všechny</span>
+          </button>
+          <button
+            type="button"
+            id="visParentsBtn"
+            onclick="setVisibility('parents')"
+            class="py-2 px-3 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-800 transition flex items-center justify-center gap-1.5"
+          >
+            <span>🔒 Jen pro rodiče</span>
+          </button>
+        </div>
       </div>
 
-      <form id="addTaskForm" class="space-y-3">
+      <form id="addTaskForm" class="space-y-3 pt-1">
         <input
           type="text"
           id="taskTitle"
-          placeholder="Co je potřeba udělat? (např. Vynést koš)"
+          placeholder="Co je potřeba udělat? (pro všechny)"
           required
           class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm"
         />
@@ -78,9 +99,10 @@
 
         <button
           type="submit"
+          id="submitTaskBtn"
           class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl shadow-sm transition text-sm"
         >
-          + Přidat do seznamu
+          + Přidat úkol pro všechny
         </button>
       </form>
 
@@ -90,7 +112,7 @@
           onclick="sendWhatsAppParent('new')"
           class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 px-3 rounded-xl text-xs shadow-sm transition"
         >
-          <span>📲 Odeslat úkoly</span>
+          <span>📲 Odeslat dětem</span>
         </button>
         <button
           type="button"
@@ -104,7 +126,7 @@
 
     <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
       <div class="flex justify-between items-center text-sm mb-2">
-        <span class="font-semibold text-gray-700">Dnešní pokrok</span>
+        <span id="progressLabel" class="font-semibold text-gray-700">Dnešní pokrok</span>
         <span id="progressText" class="font-bold text-indigo-600">0 / 0</span>
       </div>
       <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
@@ -138,6 +160,39 @@
 
   <script>
     const isParent = window.location.search.indexOf("rodic") !== -1;
+    let selectedVisibility = localStorage.getItem("todo_parent_vis") || "kids";
+
+    function setVisibility(vis) {
+      selectedVisibility = vis;
+      localStorage.setItem("todo_parent_vis", vis);
+
+      const kidsBtn = document.getElementById("visKidsBtn");
+      const parentsBtn = document.getElementById("visParentsBtn");
+      const panel = document.getElementById("parentPanel");
+      const submitBtn = document.getElementById("submitTaskBtn");
+      const titleInput = document.getElementById("taskTitle");
+      const statusBadge = document.getElementById("modeStatusBadge");
+
+      if (vis === "kids") {
+        kidsBtn.className = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center justify-center gap-1.5";
+        parentsBtn.className = "py-2 px-3 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-800 transition flex items-center justify-center gap-1.5";
+        panel.className = "bg-white rounded-2xl shadow-sm border-2 border-indigo-100 p-4 space-y-3.5 transition-colors";
+        submitBtn.className = "w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl shadow-sm transition text-sm";
+        submitBtn.textContent = "+ Přidat úkol pro všechny";
+        titleInput.placeholder = "Co je potřeba udělat? (vidí i děti)";
+        statusBadge.className = "text-xs font-semibold text-indigo-600";
+        statusBadge.textContent = "Vidí všichni";
+      } else {
+        parentsBtn.className = "py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm transition flex items-center justify-center gap-1.5";
+        kidsBtn.className = "py-2 px-3 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-800 transition flex items-center justify-center gap-1.5";
+        panel.className = "bg-amber-50/40 rounded-2xl shadow-sm border-2 border-amber-300 p-4 space-y-3.5 transition-colors";
+        submitBtn.className = "w-full bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl shadow-sm transition text-sm";
+        submitBtn.textContent = "+ Přidat úkol jen pro rodiče 🔒";
+        titleInput.placeholder = "Soukromý úkol (děti ho neuvidí)";
+        statusBadge.className = "text-xs font-semibold text-amber-700";
+        statusBadge.textContent = "Skryto před dětmi";
+      }
+    }
 
     function updateRoleUI() {
       const parentPanel = document.getElementById("parentPanel");
@@ -145,6 +200,7 @@
       const subtitle = document.getElementById("roleSubtitle");
       const clearBtn = document.getElementById("clearCompletedBtn");
       const parentBadge = document.getElementById("parentHeaderBadge");
+      const progressLabel = document.getElementById("progressLabel");
 
       if (isParent) {
         parentPanel.classList.remove("hidden");
@@ -152,12 +208,15 @@
         clearBtn.classList.remove("hidden");
         parentBadge.classList.remove("hidden");
         subtitle.textContent = "Zadávání a kontrola úkolů";
+        progressLabel.textContent = "Celkový pokrok (všechny úkoly)";
+        setVisibility(selectedVisibility);
       } else {
         parentPanel.classList.add("hidden");
         daughterPanel.classList.remove("hidden");
         clearBtn.classList.add("hidden");
         parentBadge.classList.add("hidden");
         subtitle.textContent = "Odškrtni, co už máš hotové ✨";
+        progressLabel.textContent = "Dnešní pokrok";
       }
     }
 
@@ -220,6 +279,7 @@
       tasksRef.add({
         title: title,
         deadline: deadline,
+        visibility: selectedVisibility,
         completed: false,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }).catch(function(err) {
@@ -234,6 +294,14 @@
       });
     }
 
+    function toggleVisibility(id, currentVis) {
+      if (!isParent || !tasksRef) return;
+      const nextVis = currentVis === "parents" ? "kids" : "parents";
+      tasksRef.doc(id).update({ visibility: nextVis }).catch(function(err) {
+        showError("Chyba při změně viditelnosti: " + err.message);
+      });
+    }
+
     function deleteTask(id) {
       if (!isParent || !tasksRef) return;
       tasksRef.doc(id).delete().catch(function(err) {
@@ -243,9 +311,15 @@
 
     function clearCompleted() {
       if (!isParent || !tasksRef) return;
-      currentTasks.filter(function(t) { return t.completed; }).forEach(function(t) {
+      const visibleList = getVisibleTasks();
+      visibleList.filter(function(t) { return t.completed; }).forEach(function(t) {
         tasksRef.doc(t.id).delete();
       });
+    }
+
+    function getVisibleTasks() {
+      if (isParent) return currentTasks;
+      return currentTasks.filter(function(t) { return t.visibility !== "parents"; });
     }
 
     function isOverdue(deadline) {
@@ -265,8 +339,9 @@
 
     function renderTasks() {
       const listEl = document.getElementById("taskList");
-      const total = currentTasks.length;
-      const done = currentTasks.filter(function(t) { return t.completed; }).length;
+      const visibleTasks = getVisibleTasks();
+      const total = visibleTasks.length;
+      const done = visibleTasks.filter(function(t) { return t.completed; }).length;
 
       document.getElementById("progressText").textContent = done + " / " + total;
       const pct = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -281,30 +356,47 @@
         return;
       }
 
-      const sorted = currentTasks.slice().sort(function(a, b) {
+      const sorted = visibleTasks.slice().sort(function(a, b) {
         return Number(a.completed) - Number(b.completed);
       });
 
       listEl.innerHTML = sorted.map(function(task) {
+        const isParentsOnly = task.visibility === "parents";
         const overdue = !task.completed && isOverdue(task.deadline);
+
         const cardStyle = task.completed
           ? "bg-gray-50 border-gray-200 opacity-75"
-          : overdue
-            ? "bg-red-50/70 border-red-200"
-            : "bg-white border-gray-100";
+          : isParentsOnly
+            ? "bg-amber-50/50 border-amber-200"
+            : overdue
+              ? "bg-red-50/70 border-red-200"
+              : "bg-white border-gray-100";
 
-        let badgeHtml = "";
+        let badges = [];
+        if (isParent) {
+          if (isParentsOnly) {
+            badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">🔒 Jen rodiče</span>');
+          } else {
+            badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">👧👧 Pro všechny</span>');
+          }
+        }
+
         if (task.deadline) {
           const badgeColor = task.completed
             ? "bg-gray-200 text-gray-500"
             : overdue
               ? "bg-red-100 text-red-700"
               : "bg-indigo-50 text-indigo-700";
-          badgeHtml = '<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md ' + badgeColor + '">⏰ do ' + task.deadline + (overdue ? ' (po termínu)' : '') + '</span>';
+          badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md ' + badgeColor + '">⏰ do ' + task.deadline + (overdue ? ' (po termínu)' : '') + '</span>');
         }
 
-        const deleteBtn = isParent
-          ? '<button onclick="deleteTask(\'' + task.id + '\')" class="p-2 text-gray-400 hover:text-red-500 transition" title="Smazat">🗑️</button>'
+        const parentActions = isParent
+          ? '<div class="flex items-center gap-1">' +
+              '<button onclick="toggleVisibility(\'' + task.id + '\', \'' + (task.visibility || 'kids') + '\')" class="p-2 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition" title="Přepnout: Jen rodiče / Pro všechny">' +
+                (isParentsOnly ? '👧👧' : '🔒') +
+              '</button>' +
+              '<button onclick="deleteTask(\'' + task.id + '\')" class="p-2 text-gray-400 hover:text-red-500 transition" title="Smazat">🗑️</button>' +
+            '</div>'
           : "";
 
         return (
@@ -318,25 +410,27 @@
                 '<p class="font-semibold text-base truncate ' + (task.completed ? "line-through text-gray-400" : "text-gray-800") + '">' +
                   escapeHtml(task.title) +
                 '</p>' +
-                '<div class="mt-1">' + badgeHtml + '</div>' +
+                '<div class="mt-1 flex flex-wrap gap-1.5">' + badges.join("") + '</div>' +
               '</div>' +
             '</button>' +
-            deleteBtn +
+            parentActions +
           '</div>'
         );
       }).join("");
     }
 
     function sendWhatsAppParent(mode) {
-      const pending = currentTasks.filter(function(t) { return !t.completed; });
+      const pendingKidsTasks = currentTasks.filter(function(t) {
+        return !t.completed && t.visibility !== "parents";
+      });
       const appUrl = window.location.origin + window.location.pathname;
 
-      if (pending.length === 0) {
-        alert("Všechny úkoly jsou už splněné nebo nejsou zadané.");
+      if (pendingKidsTasks.length === 0) {
+        alert("Pro děti teď nejsou žádné nesplněné úkoly.");
         return;
       }
 
-      const lines = pending.map(function(t, i) {
+      const lines = pendingKidsTasks.map(function(t, i) {
         return (i + 1) + ". " + t.title + (t.deadline ? " (do " + t.deadline + ")" : "");
       });
 
@@ -348,9 +442,10 @@
     }
 
     function sendWhatsAppDaughter() {
-      const total = currentTasks.length;
-      const done = currentTasks.filter(function(t) { return t.completed; });
-      const pending = currentTasks.filter(function(t) { return !t.completed; });
+      const visibleTasks = getVisibleTasks();
+      const total = visibleTasks.length;
+      const done = visibleTasks.filter(function(t) { return t.completed; });
+      const pending = visibleTasks.filter(function(t) { return !t.completed; });
 
       let text = "";
       if (total > 0 && pending.length === 0) {
