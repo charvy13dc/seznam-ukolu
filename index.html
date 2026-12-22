@@ -81,7 +81,6 @@
           class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm"
         />
 
-        <!-- Den a datum -->
         <div class="flex flex-wrap items-center gap-2">
           <label class="text-xs font-medium text-gray-500">Den:</label>
           <div class="flex gap-1.5">
@@ -96,7 +95,6 @@
           />
         </div>
 
-        <!-- Čas -->
         <div class="flex flex-wrap items-center gap-2">
           <label class="text-xs font-medium text-gray-500">Do kdy:</label>
           <input
@@ -174,8 +172,7 @@
     </section>
   </main>
 
-  <!-- Modální okno pro úpravu úkolu -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-gray-800 text-base">✏️ Upravit úkol</h3>
@@ -241,16 +238,29 @@
   </div>
 
   <script>
+    window.onerror = function(msg, url, line) {
+      var banner = document.getElementById("dbErrorBanner");
+      var text = document.getElementById("dbErrorText");
+      if (banner && text) {
+        text.textContent = "Chyba skriptu (řádek " + line + "): " + msg;
+        banner.classList.remove("hidden");
+      }
+    };
+
     const isParent = window.location.search.indexOf("rodic") !== -1;
-    let selectedVisibility = localStorage.getItem("todo_parent_vis") || "kids";
+    let selectedVisibility = "kids";
+    try {
+      selectedVisibility = localStorage.getItem("todo_parent_vis") || "kids";
+    } catch (e) {}
+
+    function padZero(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
 
     function getLocalDateStr(offsetDays) {
       const d = new Date();
       d.setDate(d.getDate() + (offsetDays || 0));
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return y + "-" + m + "-" + day;
+      return d.getFullYear() + "-" + padZero(d.getMonth() + 1) + "-" + padZero(d.getDate());
     }
 
     function formatDateLabel(dateStr) {
@@ -295,7 +305,7 @@
 
     function setVisibility(vis) {
       selectedVisibility = vis;
-      localStorage.setItem("todo_parent_vis", vis);
+      try { localStorage.setItem("todo_parent_vis", vis); } catch (e) {}
 
       const kidsBtn = document.getElementById("visKidsBtn");
       const parentsBtn = document.getElementById("visParentsBtn");
@@ -562,7 +572,7 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, function(m) {
+      return String(str).replace(/[&<>"']/g, function(m) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
       });
     }
@@ -645,7 +655,7 @@
 
         return (
           '<div class="task-enter flex items-start justify-between gap-2 p-3.5 rounded-2xl border shadow-sm transition ' + cardStyle + '">' +
-            '<button onclick="toggleTask(\'' + task.id + '\', ' + task.completed + ')" class="flex items-start gap-3 text-left flex-1 min-w-0">' +
+            '<button onclick="toggleTask(\'' + task.id + '\', ' + Boolean(task.completed) + ')" class="flex items-start gap-3 text-left flex-1 min-w-0">' +
               '<div class="w-7 h-7 mt-0.5 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition ' +
                 (task.completed ? "bg-emerald-500 border-emerald-500 text-white" : "border-gray-300 bg-white") + '">' +
                 (task.completed ? "✓" : "") +
