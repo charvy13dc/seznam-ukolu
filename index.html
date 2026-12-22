@@ -81,20 +81,22 @@
           class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm"
         />
 
-        <!-- Výběr dne: Dnes / Zítra / kalendář -->
+        <!-- Den a datum -->
         <div class="flex flex-wrap items-center gap-2">
           <label class="text-xs font-medium text-gray-500">Den:</label>
-          <button type="button" id="btnDayToday" onclick="setQuickDay(0)" class="text-xs bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-semibold transition">Dnes</button>
-          <button type="button" id="btnDayTomorrow" onclick="setQuickDay(1)" class="text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg font-medium transition">Zítra</button>
+          <div class="flex gap-1.5">
+            <button type="button" id="btnDayToday" onclick="setQuickDay(0)" class="text-xs bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-semibold transition">Dnes</button>
+            <button type="button" id="btnDayTomorrow" onclick="setQuickDay(1)" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium transition">Zítra</button>
+          </div>
           <input
             type="date"
             id="taskDate"
             onchange="syncDayButtons()"
-            class="px-2.5 py-1 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
 
-        <!-- Výběr času -->
+        <!-- Čas -->
         <div class="flex flex-wrap items-center gap-2">
           <label class="text-xs font-medium text-gray-500">Do kdy:</label>
           <input
@@ -103,10 +105,11 @@
             class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <div class="flex gap-1.5 flex-wrap">
-            <button type="button" onclick="setQuickTime('15:00')" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium">15:00</button>
-            <button type="button" onclick="setQuickTime('17:00')" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium">17:00</button>
-            <button type="button" onclick="setQuickTime('19:00')" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium">19:00</button>
-            <button type="button" onclick="setQuickTime('')" class="text-xs bg-gray-100 text-gray-600 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg">Bez času</button>
+            <button type="button" onclick="setQuickTime('08:00')" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2 py-1.5 rounded-lg font-medium">08:00</button>
+            <button type="button" onclick="setQuickTime('15:00')" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2 py-1.5 rounded-lg font-medium">15:00</button>
+            <button type="button" onclick="setQuickTime('17:00')" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2 py-1.5 rounded-lg font-medium">17:00</button>
+            <button type="button" onclick="setQuickTime('19:00')" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2 py-1.5 rounded-lg font-medium">19:00</button>
+            <button type="button" onclick="setQuickTime('')" class="text-xs bg-gray-100 text-gray-600 hover:bg-gray-200 px-2 py-1.5 rounded-lg">Bez času</button>
           </div>
         </div>
 
@@ -128,155 +131,3 @@
           <span>📲 Odeslat</span>
         </button>
         <button
-          type="button"
-          onclick="sendWhatsAppParent('remind')"
-          class="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 px-3 rounded-xl text-xs shadow-sm transition"
-        >
-          <span>⏰ Připomenout</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-      <div class="flex justify-between items-center text-sm mb-2">
-        <span id="progressLabel" class="font-semibold text-gray-700">Pokrok</span>
-        <span id="progressText" class="font-bold text-indigo-600">0 / 0</span>
-      </div>
-      <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-        <div id="progressBar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
-      </div>
-    </section>
-
-    <section class="space-y-2.5">
-      <div class="flex items-center justify-between px-1">
-        <h2 class="font-bold text-gray-700 text-sm uppercase tracking-wider">Seznam úkolů</h2>
-        <button id="clearCompletedBtn" onclick="clearCompleted()" class="hidden text-xs text-red-500 hover:text-red-700 font-medium">
-          Smazat splněné
-        </button>
-      </div>
-
-      <div id="taskList" class="space-y-2.5">
-        <div class="text-center py-8 text-gray-400 text-sm">Načítám úkoly...</div>
-      </div>
-    </section>
-
-    <section id="daughterPanel" class="hidden pt-2">
-      <button
-        type="button"
-        onclick="sendWhatsAppDaughter()"
-        class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-sm"
-      >
-        <span>🎉 Napsat na WhatsApp, že mám hotovo</span>
-      </button>
-    </section>
-  </main>
-
-  <!-- Modální okno pro úpravu úkolu -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
-        <h3 class="font-bold text-gray-800 text-base">✏️ Upravit úkol</h3>
-        <button type="button" onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold px-2">✕</button>
-      </div>
-
-      <form id="editTaskForm" class="space-y-3.5">
-        <input type="hidden" id="editTaskId" />
-
-        <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1">Popis úkolu</label>
-          <input
-            type="text"
-            id="editTaskTitle"
-            required
-            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm"
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1">Viditelnost</label>
-          <select id="editTaskVisibility" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="kids">👧👧 Pro všechny (vidí i děti)</option>
-            <option value="parents">🔒 Jen pro rodiče</option>
-          </select>
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-gray-500">Den splnění</label>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="setEditQuickDay(0)" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium">Dnes</button>
-            <button type="button" onclick="setEditQuickDay(1)" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium">Zítra</button>
-            <input
-              type="date"
-              id="editTaskDate"
-              class="px-2.5 py-1 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-gray-500">Čas (do kdy)</label>
-          <div class="flex flex-wrap items-center gap-2">
-            <input
-              type="time"
-              id="editTaskDeadline"
-              class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <button type="button" onclick="document.getElementById('editTaskDeadline').value='15:00'" class="text-xs bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg">15:00</button>
-            <button type="button" onclick="document.getElementById('editTaskDeadline').value='17:00'" class="text-xs bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg">17:00</button>
-            <button type="button" onclick="document.getElementById('editTaskDeadline').value='19:00'" class="text-xs bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg">19:00</button>
-            <button type="button" onclick="document.getElementById('editTaskDeadline').value=''" class="text-xs bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg">Bez času</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 pt-2">
-          <button type="button" onclick="closeEditModal()" class="py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm">
-            Zrušit
-          </button>
-          <button type="submit" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm">
-            Uložit změny
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    const isParent = window.location.search.indexOf("rodic") !== -1;
-    let selectedVisibility = localStorage.getItem("todo_parent_vis") || "kids";
-
-    function getLocalDateStr(offsetDays) {
-      const d = new Date();
-      d.setDate(d.getDate() + (offsetDays || 0));
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return y + "-" + m + "-" + day;
-    }
-
-    function setQuickDay(offsetDays) {
-      document.getElementById("taskDate").value = getLocalDateStr(offsetDays);
-      syncDayButtons();
-    }
-
-    function setEditQuickDay(offsetDays) {
-      document.getElementById("editTaskDate").value = getLocalDateStr(offsetDays);
-    }
-
-    function syncDayButtons() {
-      const val = document.getElementById("taskDate").value;
-      const todayStr = getLocalDateStr(0);
-      const tomorrowStr = getLocalDateStr(1);
-      const btnToday = document.getElementById("btnDayToday");
-      const btnTomorrow = document.getElementById("btnDayTomorrow");
-
-      if (val === todayStr) {
-        btnToday.className = "text-xs bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-semibold transition";
-        btnTomorrow.className = "text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg font-medium transition";
-      } else if (val === tomorrowStr) {
-        btnTomorrow.className = "text-xs bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-semibold transition";
-        btnToday.className = "text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg font-medium transition";
-      } else {
-        btnToday.className = "text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg font-medium transition";
-        btnTomorrow.className = "text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg font-medium transition";
-      }
-    }
