@@ -419,7 +419,7 @@
         }
 
         const parentActions = isParent
-          ? '<div class="flex items-center gap-1">' +
+          ? '<div class="flex items-center gap-1 flex-shrink-0">' +
               '<button onclick="toggleVisibility(\'' + task.id + '\', \'' + (task.visibility || 'kids') + '\')" class="p-2 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition" title="Přepnout: Jen rodiče / Pro všechny">' +
                 (isParentsOnly ? '👧👧' : '🔒') +
               '</button>' +
@@ -428,17 +428,17 @@
           : "";
 
         return (
-          '<div class="task-enter flex items-center justify-between p-3.5 rounded-2xl border shadow-sm transition ' + cardStyle + '">' +
-            '<button onclick="toggleTask(\'' + task.id + '\', ' + task.completed + ')" class="flex items-center gap-3.5 text-left flex-1 min-w-0">' +
-              '<div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition ' +
+          '<div class="task-enter flex items-start justify-between gap-2 p-3.5 rounded-2xl border shadow-sm transition ' + cardStyle + '">' +
+            '<button onclick="toggleTask(\'' + task.id + '\', ' + task.completed + ')" class="flex items-start gap-3 text-left flex-1 min-w-0">' +
+              '<div class="w-7 h-7 mt-0.5 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition ' +
                 (task.completed ? "bg-emerald-500 border-emerald-500 text-white" : "border-gray-300 bg-white") + '">' +
                 (task.completed ? "✓" : "") +
               '</div>' +
               '<div class="min-w-0 flex-1">' +
-                '<p class="font-semibold text-base truncate ' + (task.completed ? "line-through text-gray-400" : "text-gray-800") + '">' +
+                '<p class="font-semibold text-base break-words leading-snug ' + (task.completed ? "line-through text-gray-400" : "text-gray-800") + '">' +
                   escapeHtml(task.title) +
                 '</p>' +
-                '<div class="mt-1 flex flex-wrap gap-1.5">' + badges.join("") + '</div>' +
+                (badges.length ? '<div class="mt-1.5 flex flex-wrap gap-1.5">' + badges.join("") + '</div>' : '') +
               '</div>' +
             '</button>' +
             parentActions +
