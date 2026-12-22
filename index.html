@@ -131,3 +131,584 @@
           <span>📲 Odeslat</span>
         </button>
         <button
+          type="button"
+          onclick="sendWhatsAppParent('remind')"
+          class="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 px-3 rounded-xl text-xs shadow-sm transition"
+        >
+          <span>⏰ Připomenout</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+      <div class="flex justify-between items-center text-sm mb-2">
+        <span id="progressLabel" class="font-semibold text-gray-700">Pokrok úkolů</span>
+        <span id="progressText" class="font-bold text-indigo-600">0 / 0</span>
+      </div>
+      <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+        <div id="progressBar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <section class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="font-bold text-gray-700 text-sm uppercase tracking-wider">Seznam úkolů</h2>
+        <button id="clearCompletedBtn" onclick="clearCompleted()" class="hidden text-xs text-red-500 hover:text-red-700 font-medium">
+          Smazat splněné
+        </button>
+      </div>
+
+      <div id="taskList" class="space-y-2.5">
+        <div class="text-center py-8 text-gray-400 text-sm">Načítám úkoly...</div>
+      </div>
+    </section>
+
+    <section id="daughterPanel" class="hidden pt-2">
+      <button
+        type="button"
+        onclick="sendWhatsAppDaughter()"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-sm"
+      >
+        <span>🎉 Napsat na WhatsApp, že mám hotovo</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Modální okno pro úpravu úkolu -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-gray-800 text-base">✏️ Upravit úkol</h3>
+        <button type="button" onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold px-2">✕</button>
+      </div>
+
+      <form id="editTaskForm" class="space-y-3.5">
+        <input type="hidden" id="editTaskId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1">Popis úkolu</label>
+          <input
+            type="text"
+            id="editTaskTitle"
+            required
+            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1">Den splnění</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="setEditQuickDay(0)" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-3 py-1.5 rounded-lg font-medium">Dnes</button>
+            <button type="button" onclick="setEditQuickDay(1)" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-3 py-1.5 rounded-lg font-medium">Zítra</button>
+            <input
+              type="date"
+              id="editTaskDate"
+              class="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1">Čas (do kdy)</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              type="time"
+              id="editTaskDeadline"
+              class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button type="button" onclick="document.getElementById('editTaskDeadline').value = ''" class="text-xs bg-gray-100 text-gray-600 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg">Bez času</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1">Komu se zobrazí</label>
+          <select id="editTaskVisibility" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="kids">👧👧 Pro všechny (vidí i děti)</option>
+            <option value="parents">🔒 Jen pro rodiče</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()" class="py-2.5 rounded-xl border border-gray-200 text-gray-600 font-semibold text-sm hover:bg-gray-50">
+            Zrušit
+          </button>
+          <button type="submit" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm">
+            Uložit změny
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const isParent = window.location.search.indexOf("rodic") !== -1;
+    let selectedVisibility = localStorage.getItem("todo_parent_vis") || "kids";
+
+    function getLocalDateStr(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + (offsetDays || 0));
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    function formatDateLabel(dateStr) {
+      const today = getLocalDateStr(0);
+      const tomorrow = getLocalDateStr(1);
+      if (!dateStr || dateStr === today) return "Dnes";
+      if (dateStr === tomorrow) return "Zítra";
+      const parts = dateStr.split("-");
+      if (parts.length === 3) {
+        return Number(parts[2]) + ". " + Number(parts[1]) + ".";
+      }
+      return dateStr;
+    }
+
+    function setQuickDay(offsetDays) {
+      document.getElementById("taskDate").value = getLocalDateStr(offsetDays);
+      syncDayButtons();
+    }
+
+    function setEditQuickDay(offsetDays) {
+      document.getElementById("editTaskDate").value = getLocalDateStr(offsetDays);
+    }
+
+    function syncDayButtons() {
+      const val = document.getElementById("taskDate").value;
+      const today = getLocalDateStr(0);
+      const tomorrow = getLocalDateStr(1);
+      const btnToday = document.getElementById("btnDayToday");
+      const btnTomorrow = document.getElementById("btnDayTomorrow");
+
+      if (val === today) {
+        btnToday.className = "text-xs bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-semibold transition";
+        btnTomorrow.className = "text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium transition";
+      } else if (val === tomorrow) {
+        btnTomorrow.className = "text-xs bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-semibold transition";
+        btnToday.className = "text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium transition";
+      } else {
+        btnToday.className = "text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium transition";
+        btnTomorrow.className = "text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg font-medium transition";
+      }
+    }
+
+    function setVisibility(vis) {
+      selectedVisibility = vis;
+      localStorage.setItem("todo_parent_vis", vis);
+
+      const kidsBtn = document.getElementById("visKidsBtn");
+      const parentsBtn = document.getElementById("visParentsBtn");
+      const panel = document.getElementById("parentPanel");
+      const submitBtn = document.getElementById("submitTaskBtn");
+      const titleInput = document.getElementById("taskTitle");
+      const statusBadge = document.getElementById("modeStatusBadge");
+
+      if (vis === "kids") {
+        kidsBtn.className = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center justify-center gap-1.5";
+        parentsBtn.className = "py-2 px-3 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-800 transition flex items-center justify-center gap-1.5";
+        panel.className = "bg-white rounded-2xl shadow-sm border-2 border-indigo-100 p-4 space-y-3.5 transition-colors";
+        submitBtn.className = "w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl shadow-sm transition text-sm";
+        submitBtn.textContent = "+ Přidat úkol pro všechny";
+        titleInput.placeholder = "Co je potřeba udělat? (vidí i děti)";
+        statusBadge.className = "text-xs font-semibold text-indigo-600";
+        statusBadge.textContent = "Vidí všichni";
+      } else {
+        parentsBtn.className = "py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm transition flex items-center justify-center gap-1.5";
+        kidsBtn.className = "py-2 px-3 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-800 transition flex items-center justify-center gap-1.5";
+        panel.className = "bg-amber-50/40 rounded-2xl shadow-sm border-2 border-amber-300 p-4 space-y-3.5 transition-colors";
+        submitBtn.className = "w-full bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl shadow-sm transition text-sm";
+        submitBtn.textContent = "+ Přidat úkol jen pro rodiče 🔒";
+        titleInput.placeholder = "Soukromý úkol (děti ho neuvidí)";
+        statusBadge.className = "text-xs font-semibold text-amber-700";
+        statusBadge.textContent = "Skryto před dětmi";
+      }
+    }
+
+    function updateRoleUI() {
+      const parentPanel = document.getElementById("parentPanel");
+      const daughterPanel = document.getElementById("daughterPanel");
+      const subtitle = document.getElementById("roleSubtitle");
+      const clearBtn = document.getElementById("clearCompletedBtn");
+      const parentBadge = document.getElementById("parentHeaderBadge");
+      const progressLabel = document.getElementById("progressLabel");
+
+      document.getElementById("taskDate").value = getLocalDateStr(0);
+      syncDayButtons();
+
+      if (isParent) {
+        parentPanel.classList.remove("hidden");
+        daughterPanel.classList.add("hidden");
+        clearBtn.classList.remove("hidden");
+        parentBadge.classList.remove("hidden");
+        subtitle.textContent = "Zadávání, úpravy a plánování";
+        progressLabel.textContent = "Celkový pokrok (všechny úkoly)";
+        setVisibility(selectedVisibility);
+      } else {
+        parentPanel.classList.add("hidden");
+        daughterPanel.classList.remove("hidden");
+        clearBtn.classList.add("hidden");
+        parentBadge.classList.add("hidden");
+        subtitle.textContent = "Odškrtni, co už máš hotové ✨";
+        progressLabel.textContent = "Pokrok úkolů";
+      }
+    }
+
+    updateRoleUI();
+
+    function setQuickTime(timeStr) {
+      document.getElementById("taskDeadline").value = timeStr;
+    }
+
+    function showError(msg) {
+      document.getElementById("dbErrorText").textContent = msg;
+      document.getElementById("dbErrorBanner").classList.remove("hidden");
+    }
+
+    let db = null;
+    let tasksRef = null;
+    let currentTasks = [];
+
+    try {
+      const firebaseConfig = {
+        apiKey: "AIzaSyCriU6RQd94xiZpcIeZXtvRHf9F7a6-RS0",
+        authDomain: "ukoly-276a5.firebaseapp.com",
+        projectId: "ukoly-276a5",
+        storageBucket: "ukoly-276a5.firebasestorage.app",
+        messagingSenderId: "71844473548",
+        appId: "1:71844473548:web:d7d4417d3a8e18e4817069"
+      };
+
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.firestore();
+      tasksRef = db.collection("tasks");
+
+      tasksRef.orderBy("createdAt", "asc").onSnapshot(function(snapshot) {
+        document.getElementById("dbErrorBanner").classList.add("hidden");
+        currentTasks = snapshot.docs.map(function(doc) {
+          return Object.assign({ id: doc.id }, doc.data());
+        });
+        renderTasks();
+      }, function(error) {
+        showError("Chyba databáze: " + error.message);
+      });
+    } catch (e) {
+      showError("Nepodařilo se načíst databázi: " + e.message);
+    }
+
+    document.getElementById("addTaskForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      if (!isParent || !tasksRef) return;
+      const titleInput = document.getElementById("taskTitle");
+      const deadlineInput = document.getElementById("taskDeadline");
+      const dateInput = document.getElementById("taskDate");
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      const deadline = deadlineInput.value || "";
+      const dueDate = dateInput.value || getLocalDateStr(0);
+      titleInput.value = "";
+      titleInput.focus();
+
+      tasksRef.add({
+        title: title,
+        dueDate: dueDate,
+        deadline: deadline,
+        visibility: selectedVisibility,
+        completed: false,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(function(err) {
+        showError("Nepodařilo se uložit úkol: " + err.message);
+      });
+    });
+
+    function openEditModal(id) {
+      if (!isParent) return;
+      const task = currentTasks.find(function(t) { return t.id === id; });
+      if (!task) return;
+
+      document.getElementById("editTaskId").value = task.id;
+      document.getElementById("editTaskTitle").value = task.title || "";
+      document.getElementById("editTaskDate").value = task.dueDate || getLocalDateStr(0);
+      document.getElementById("editTaskDeadline").value = task.deadline || "";
+      document.getElementById("editTaskVisibility").value = task.visibility === "parents" ? "parents" : "kids";
+
+      document.getElementById("editModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+    }
+
+    document.getElementById("editTaskForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      if (!isParent || !tasksRef) return;
+
+      const id = document.getElementById("editTaskId").value;
+      const title = document.getElementById("editTaskTitle").value.trim();
+      const dueDate = document.getElementById("editTaskDate").value || getLocalDateStr(0);
+      const deadline = document.getElementById("editTaskDeadline").value || "";
+      const visibility = document.getElementById("editTaskVisibility").value;
+
+      if (!title || !id) return;
+
+      tasksRef.doc(id).update({
+        title: title,
+        dueDate: dueDate,
+        deadline: deadline,
+        visibility: visibility
+      }).then(function() {
+        closeEditModal();
+      }).catch(function(err) {
+        showError("Nepodařilo se uložit úpravy: " + err.message);
+      });
+    });
+
+    function toggleTask(id, currentStatus) {
+      if (!tasksRef) return;
+      tasksRef.doc(id).update({ completed: !currentStatus }).catch(function(err) {
+        showError("Chyba při úpravě: " + err.message);
+      });
+    }
+
+    function toggleVisibility(id, currentVis) {
+      if (!isParent || !tasksRef) return;
+      const nextVis = currentVis === "parents" ? "kids" : "parents";
+      tasksRef.doc(id).update({ visibility: nextVis }).catch(function(err) {
+        showError("Chyba při změně viditelnosti: " + err.message);
+      });
+    }
+
+    function deleteTask(id) {
+      if (!isParent || !tasksRef) return;
+      tasksRef.doc(id).delete().catch(function(err) {
+        showError("Chyba při mazání: " + err.message);
+      });
+    }
+
+    function clearCompleted() {
+      if (!isParent || !tasksRef) return;
+      const visibleList = getVisibleTasks();
+      visibleList.filter(function(t) { return t.completed; }).forEach(function(t) {
+        tasksRef.doc(t.id).delete();
+      });
+    }
+
+    function getVisibleTasks() {
+      if (isParent) return currentTasks;
+      return currentTasks.filter(function(t) { return t.visibility !== "parents"; });
+    }
+
+    function formatDuration(totalMins) {
+      const days = Math.floor(totalMins / 1440);
+      const remAfterDays = totalMins % 1440;
+      const h = Math.floor(remAfterDays / 60);
+      const m = remAfterDays % 60;
+      if (days > 0) return days + " d " + h + " h";
+      if (h > 0) return h + " h " + m + " min";
+      return m + " min";
+    }
+
+    function getTimeInfo(task) {
+      const dateStr = task.dueDate || getLocalDateStr(0);
+      const todayStr = getLocalDateStr(0);
+      const dayLabel = formatDateLabel(dateStr);
+
+      if (!task.deadline) {
+        if (dateStr < todayStr) {
+          return { overdue: true, urgent: false, label: dayLabel + " (po termínu)" };
+        }
+        if (dateStr !== todayStr) {
+          return { overdue: false, urgent: false, label: "📅 " + dayLabel };
+        }
+        return null;
+      }
+
+      const now = new Date();
+      const dParts = dateStr.split("-");
+      const tParts = task.deadline.split(":");
+      const due = new Date(
+        Number(dParts[0]),
+        Number(dParts[1]) - 1,
+        Number(dParts[2]),
+        Number(tParts[0]),
+        Number(tParts[1]),
+        0,
+        0
+      );
+
+      const diffMins = Math.round((due - now) / 60000);
+      const prefix = dateStr === todayStr ? "do " + task.deadline : dayLabel + " do " + task.deadline;
+
+      if (diffMins < 0) {
+        return {
+          overdue: true,
+          urgent: false,
+          label: prefix + " (po termínu o " + formatDuration(Math.abs(diffMins)) + ")"
+        };
+      }
+
+      if (diffMins === 0) {
+        return { overdue: false, urgent: true, label: prefix + " (právě teď!)" };
+      }
+
+      return {
+        overdue: false,
+        urgent: diffMins <= 30,
+        label: prefix + " (zbývá " + formatDuration(diffMins) + ")"
+      };
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+
+    function renderTasks() {
+      const listEl = document.getElementById("taskList");
+      const visibleTasks = getVisibleTasks();
+      const total = visibleTasks.length;
+      const done = visibleTasks.filter(function(t) { return t.completed; }).length;
+
+      document.getElementById("progressText").textContent = done + " / " + total;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      document.getElementById("progressBar").style.width = pct + "%";
+
+      if (total === 0) {
+        listEl.innerHTML =
+          '<div class="bg-white rounded-2xl p-8 text-center border border-gray-100 shadow-sm">' +
+            '<div class="text-3xl mb-2">🎉</div>' +
+            '<p class="text-gray-600 font-medium text-sm">Zatím tu nejsou žádné úkoly.</p>' +
+          '</div>';
+        return;
+      }
+
+      const sorted = visibleTasks.slice().sort(function(a, b) {
+        if (Number(a.completed) !== Number(b.completed)) {
+          return Number(a.completed) - Number(b.completed);
+        }
+        const da = (a.dueDate || getLocalDateStr(0)) + " " + (a.deadline || "23:59");
+        const dbStr = (b.dueDate || getLocalDateStr(0)) + " " + (b.deadline || "23:59");
+        return da.localeCompare(dbStr);
+      });
+
+      listEl.innerHTML = sorted.map(function(task) {
+        const isParentsOnly = task.visibility === "parents";
+        const timeInfo = !task.completed ? getTimeInfo(task) : null;
+        const overdue = timeInfo && timeInfo.overdue;
+        const dayLabel = formatDateLabel(task.dueDate);
+
+        const cardStyle = task.completed
+          ? "bg-gray-50 border-gray-200 opacity-75"
+          : isParentsOnly
+            ? "bg-amber-50/50 border-amber-200"
+            : overdue
+              ? "bg-red-50/70 border-red-200"
+              : "bg-white border-gray-100";
+
+        let badges = [];
+        if (isParent) {
+          if (isParentsOnly) {
+            badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">🔒 Jen rodiče</span>');
+          } else {
+            badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">👧👧 Pro všechny</span>');
+          }
+        }
+
+        if (task.completed) {
+          if (task.deadline || (task.dueDate && task.dueDate !== getLocalDateStr(0))) {
+            const doneTimeText = task.deadline ? (dayLabel + " do " + task.deadline) : dayLabel;
+            badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-gray-200 text-gray-500">⏰ ' + doneTimeText + '</span>');
+          }
+        } else if (timeInfo) {
+          const badgeColor = timeInfo.overdue
+            ? "bg-red-100 text-red-700 font-semibold"
+            : timeInfo.urgent
+              ? "bg-amber-100 text-amber-800 font-semibold"
+              : "bg-indigo-50 text-indigo-700";
+          const icon = timeInfo.overdue ? "⚠️" : (task.deadline ? "⏳" : "");
+          badges.push('<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md ' + badgeColor + '">' + (icon ? icon + ' ' : '') + timeInfo.label + '</span>');
+        }
+
+        const parentActions = isParent
+          ? '<div class="flex items-center gap-1 flex-shrink-0">' +
+              '<button onclick="openEditModal(\'' + task.id + '\')" class="p-2 text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition" title="Upravit úkol">✏️</button>' +
+              '<button onclick="toggleVisibility(\'' + task.id + '\', \'' + (task.visibility || 'kids') + '\')" class="p-2 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition" title="Přepnout: Jen rodiče / Pro všechny">' +
+                (isParentsOnly ? '👧👧' : '🔒') +
+              '</button>' +
+              '<button onclick="deleteTask(\'' + task.id + '\')" class="p-2 text-gray-400 hover:text-red-500 transition" title="Smazat">🗑️</button>' +
+            '</div>'
+          : "";
+
+        return (
+          '<div class="task-enter flex items-start justify-between gap-2 p-3.5 rounded-2xl border shadow-sm transition ' + cardStyle + '">' +
+            '<button onclick="toggleTask(\'' + task.id + '\', ' + task.completed + ')" class="flex items-start gap-3 text-left flex-1 min-w-0">' +
+              '<div class="w-7 h-7 mt-0.5 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition ' +
+                (task.completed ? "bg-emerald-500 border-emerald-500 text-white" : "border-gray-300 bg-white") + '">' +
+                (task.completed ? "✓" : "") +
+              '</div>' +
+              '<div class="min-w-0 flex-1">' +
+                '<p class="font-semibold text-base break-words leading-snug ' + (task.completed ? "line-through text-gray-400" : "text-gray-800") + '">' +
+                  escapeHtml(task.title) +
+                '</p>' +
+                (badges.length ? '<div class="mt-1.5 flex flex-wrap gap-1.5">' + badges.join("") + '</div>' : '') +
+              '</div>' +
+            '</button>' +
+            parentActions +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function sendWhatsAppParent(mode) {
+      const pendingKidsTasks = currentTasks.filter(function(t) {
+        return !t.completed && t.visibility !== "parents";
+      });
+      const appUrl = window.location.origin + window.location.pathname;
+
+      if (pendingKidsTasks.length === 0) {
+        alert("Pro děti teď nejsou žádné nesplněné úkoly.");
+        return;
+      }
+
+      const lines = pendingKidsTasks.map(function(t, i) {
+        const dayPart = (t.dueDate && t.dueDate !== getLocalDateStr(0)) ? formatDateLabel(t.dueDate) + " " : "";
+        const timePart = t.deadline ? "do " + t.deadline : (dayPart ? dayPart.trim() : "");
+        const fullWhen = (dayPart + timePart).trim();
+        return (i + 1) + ". " + t.title + (fullWhen ? " (" + fullWhen + ")" : "");
+      });
+
+      const text = mode === "new"
+        ? "Ahoj, posílám úkoly:\n\n" + lines.join("\n") + "\n\nOdškrtni si je prosím tady:\n" + appUrl
+        : "⏰ Připomínám úkoly, ještě zbývá splnit:\n\n" + lines.join("\n") + "\n\nOdkaz na seznam:\n" + appUrl;
+
+      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    }
+
+    function sendWhatsAppDaughter() {
+      const visibleTasks = getVisibleTasks();
+      const total = visibleTasks.length;
+      const done = visibleTasks.filter(function(t) { return t.completed; });
+      const pending = visibleTasks.filter(function(t) { return !t.completed; });
+
+      let text = "";
+      if (total > 0 && pending.length === 0) {
+        text = "Ahoj, hlásím, že mám úkoly kompletně hotové! ✅ (" + done.length + "/" + total + ")";
+      } else if (done.length > 0) {
+        const doneList = done.map(function(t) { return "✓ " + t.title; }).join("\n");
+        text = "Ahoj, mám už hotovou část úkolů (" + done.length + "/" + total + "):\n\n" + doneList;
+      } else {
+        text = "Ahoj, mrkla jsem na úkoly a jdu na to!";
+      }
+
+      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    }
+
+    setInterval(renderTasks, 30000);
+  </script>
+</body>
+</html>
+<!-- KONEC SOUBORU -->
